@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NEXUS | Operations Control Hub</title>
+<meta name="theme-color" content="#061536">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NEXUS">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png?v=3">
+<link rel="apple-touch-icon" href="icon-180.png?v=3">
+<link rel="preload" as="image" href="icon-512.png?v=3">
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#061536}
+#app{position:fixed;top:-8px;left:-4px;width:calc(100% + 8px);height:calc(100% + 51px);border:0;display:block;background:#061536}
+
+/* ===== Splash / loading screen ===== */
+#splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:22px;
+  background:radial-gradient(circle at 50% 38%,#0f3180 0%,#081a47 45%,#061536 75%);
+  transition:opacity .7s ease,visibility .7s}
+#splash.hide{opacity:0;visibility:hidden}
+.logo-wrap{position:relative;width:min(58vw,260px);aspect-ratio:1}
+.logo-wrap img{position:relative;z-index:2;width:100%;height:100%;object-fit:contain;
+  border-radius:12%;animation:pop .9s cubic-bezier(.2,.9,.3,1.2) both,float 3s ease-in-out .9s infinite;
+  box-shadow:0 0 50px #2a7fff77}
+.ring{position:absolute;inset:-14%;border-radius:50%;z-index:1;
+  border:2px solid transparent;border-top-color:#4da3ff;border-right-color:#4da3ff55;
+  animation:spin 1.6s linear infinite}
+.ring.r2{inset:-26%;border-top-color:#7fc2ff55;border-right-color:transparent;
+  border-bottom-color:#4da3ff33;animation-duration:2.6s;animation-direction:reverse}
+#splash h1{margin:0;color:#fff;font:700 clamp(22px,6vw,30px) system-ui,sans-serif;
+  letter-spacing:.45em;padding-left:.45em;animation:fade 1s ease .3s both;
+  text-shadow:0 0 18px #4da3ffaa}
+#splash p{margin:0;color:#9db8e8;font:400 13px system-ui,sans-serif;letter-spacing:.12em;
+  text-transform:uppercase;animation:fade 1s ease .5s both;min-height:1.2em;text-align:center;padding:0 24px}
+.bar{width:min(52vw,220px);height:4px;background:#ffffff1f;border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;width:40%;border-radius:4px;
+  background:linear-gradient(90deg,transparent,#4da3ff,#9fd0ff);
+  animation:slide 1.3s infinite ease-in-out}
+@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+@keyframes float{50%{transform:translateY(-8px) scale(1.04);box-shadow:0 0 80px #4da3ffcc}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes slide{from{margin-left:-40%}to{margin-left:100%}}
+@media (prefers-reduced-motion:reduce){.ring,.logo-wrap img,.bar i{animation:none}}
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <div class="logo-wrap">
+    <div class="ring r2"></div>
+    <div class="ring"></div>
+    <img src="icon-512.png?v=3" alt="NEXUS">
+  </div>
+  <h1>NEXUS</h1>
+  <div class="bar"><i></i></div>
+  <p id="splash-msg">Initializing system...</p>
+</div>
+
+<iframe id="app" title="NEXUS Operations Control Hub" allow="clipboard-read; clipboard-write; fullscreen; downloads"></iframe>
+
+<script>
+const APP_URL="https://nexusoperation.streamlit.app";
+const frame=document.getElementById("app");
+const splash=document.getElementById("splash");
+const msg=document.getElementById("splash-msg");
+
+/* Splash stays until iframe finished loading AND min 1.8s passed */
+const MIN_MS=1800, EXTRA_MS=900, FAILSAFE_MS=25000;
+const t0=Date.now();
+let done=false;
+
+function hideSplash(){
+  if(done) return; done=true;
+  splash.classList.add("hide");
+  setTimeout(function(){splash.remove();},800);
+}
+
+frame.addEventListener("load",function(){
+  const wait=Math.max(0,MIN_MS-(Date.now()-t0))+EXTRA_MS;
+  setTimeout(hideSplash,wait);
+});
+
+/* Streamlit free tier can be sleeping: change message if slow */
+setTimeout(function(){if(!done)msg.textContent="Connecting to server...";},3500);
+setTimeout(function(){if(!done)msg.textContent="Server waking up, please wait...";},9000);
+setTimeout(hideSplash,FAILSAFE_MS);
+
+frame.src=APP_URL.replace(/\/+$/,"")+"/?embed=true";
+
+if("serviceWorker" in navigator){
+  window.addEventListener("load",function(){
+    navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(function(err){console.warn("NEXUS SW:",err);});
+  });
+}
+</script>
+</body>
+</html>
